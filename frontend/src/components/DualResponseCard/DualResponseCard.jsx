@@ -46,7 +46,15 @@ function ResponseCard({ label, response, onChoose, isChosen, disabled }) {
             {label}
           </span>
           <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-            {response.token_count} tokens · {Math.round(response.latency_ms / 1000)}s
+            {response.token_count} tokens
+            {response.latency_ms > 0 && (
+              <>
+                {" · "}
+                {(response.latency_ms / 1000).toFixed(1)}s
+                {" · "}
+                {(response.token_count / (response.latency_ms / 1000)).toFixed(1)} tok/s
+              </>
+            )}
           </span>
         </div>
         {isChosen && (
