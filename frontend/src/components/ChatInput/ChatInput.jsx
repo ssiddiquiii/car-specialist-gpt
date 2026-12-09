@@ -8,6 +8,7 @@ const SendIcon = () => (
 
 function ChatInput({ onSend, disabled = false, placeholder = "Ask me anything about cars…" }) {
   const [input, setInput] = useState("");
+  const [focused, setFocused] = useState(false);
   const textareaRef = useRef(null);
 
   const canSend = input.trim().length > 0 && !disabled;
@@ -43,10 +44,10 @@ function ChatInput({ onSend, disabled = false, placeholder = "Ask me anything ab
         alignItems: "flex-end",
         gap: "10px",
         background: "var(--bg-card)",
-        border: "1px solid var(--border-strong)",
+        border: `1px solid ${focused ? "var(--border-focus)" : "var(--border-strong)"}`,
         borderRadius: "22px",
         padding: "10px 12px 10px 18px",
-        boxShadow: "0 6px 24px rgba(0,0,0,0.06)",
+        boxShadow: focused ? "0 0 0 3px var(--accent-subtle), 0 6px 24px rgba(0,0,0,0.06)" : "0 6px 24px rgba(0,0,0,0.06)",
         transition: "border-color 0.15s ease, box-shadow 0.15s ease",
         maxWidth: "760px",
         margin: "0 auto",
@@ -56,6 +57,8 @@ function ChatInput({ onSend, disabled = false, placeholder = "Ask me anything ab
           value={input}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder={placeholder}
           disabled={disabled}
           rows={1}
@@ -99,7 +102,7 @@ function ChatInput({ onSend, disabled = false, placeholder = "Ask me anything ab
       </div>
 
       <p style={{ textAlign: "center", fontSize: "11px", color: "var(--text-muted)", marginTop: "8px" }}>
-        Beta Preview · Outputs are experimental for testing and should be verified with a certified mechanic.
+        Enter to send · Shift+Enter for new line · Experimental local AI outputs should be verified with a certified mechanic.
       </p>
     </div>
   );
