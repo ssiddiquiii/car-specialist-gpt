@@ -24,13 +24,17 @@ from routers import auth, chats
 
 load_dotenv()
 
-MODEL_PATH = os.getenv("MODEL_PATH", "gemma-4-e2b-it.Q4_K_M.gguf")
+_BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_RAW_MODEL_PATH = os.getenv("MODEL_PATH", "gemma-4-e2b-it.Q4_K_M.gguf")
+MODEL_PATH = _RAW_MODEL_PATH if os.path.exists(_RAW_MODEL_PATH) else os.path.join(_BASE_DIR, _RAW_MODEL_PATH)
 MODEL_NAME = os.getenv("MODEL_NAME", "gemma-4-e2b-it")
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 LLAMA_SERVER_PORT = "8080"
-LLAMA_SERVER_EXE = os.path.join(os.path.dirname(__file__), "llama-bin", "llama-server.exe")
+_LLAMA_BIN_DIR = os.path.join(_BASE_DIR, "llama-bin")
+_LLAMA_BIN_NAME = "llama-server.exe" if os.name == "nt" else "llama-server"
+LLAMA_SERVER_EXE = os.path.join(_LLAMA_BIN_DIR, _LLAMA_BIN_NAME)
 LLAMA_API_URL = f"http://127.0.0.1:{LLAMA_SERVER_PORT}/v1/chat/completions"
-LOG_FILE_PATH = os.path.join(os.path.dirname(__file__), "llama-server.log")
+LOG_FILE_PATH = os.path.join(_BASE_DIR, "llama-server.log")
 
 server_process = None
 log_file = None
@@ -45,7 +49,7 @@ async def lifespan(app: FastAPI):
     if not os.path.exists(MODEL_PATH):
         print(f"Notice: Model file not found at {MODEL_PATH}. Local AI server not started.")
     elif not os.path.exists(LLAMA_SERVER_EXE):
-        print(f"Notice: llama-server.exe not found at {LLAMA_SERVER_EXE}. Local AI server not started.")
+        print(f"Notice: {_LLAMA_BIN_NAME} not found at {LLAMA_SERVER_EXE}. Local AI server not started.")
     else:
         print("Starting local llama-server in the background (CUDA enabled if available)...")
         threads = str(max(1, (os.cpu_count() or 4) - 1))
@@ -59,8 +63,13 @@ async def lifespan(app: FastAPI):
             "--parallel", "2"      # Allow 2 parallel inference slots
         ]
 
+        env = os.environ.copy()
+        if os.name != "nt":
+            existing_ld = env.get("LD_LIBRARY_PATH", "")
+            env["LD_LIBRARY_PATH"] = f"{_LLAMA_BIN_DIR}:{existing_ld}" if existing_ld else _LLAMA_BIN_DIR
+
         log_file = open(LOG_FILE_PATH, "w")
-        server_process = subprocess.Popen(command, stdout=log_file, stderr=subprocess.STDOUT)
+        server_process = subprocess.Popen(command, stdout=log_file, stderr=subprocess.STDOUT, env=env)
 
         print("Waiting for local AI server to initialize (this may take 10-15 seconds)...")
         for _ in range(30):
